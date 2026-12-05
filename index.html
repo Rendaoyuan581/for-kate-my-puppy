@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<title>The Master's Letter — From Afar</title>
+<style>
+:root{
+  --theme-primary:#ff6b81;
+  --theme-bg:#fff0f5;
+  --theme-light:#ffe0e6;
+  --theme-shadow:rgba(255,105,180,.2);
+}
+*{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;-webkit-tap-highlight-color:transparent;}
+body{background:var(--theme-bg);padding:20px;padding-bottom:calc(20px + env(safe-area-inset-bottom));max-width:600px;margin:0 auto;min-height:100vh;min-height:100dvh;transition:background .5s;}
+.header{text-align:center;margin-bottom:24px;padding:20px;background:#fff;border-radius:20px;box-shadow:0 4px 15px var(--theme-shadow);transition:all .5s;}
+.title{font-size:22px;color:var(--theme-primary);margin-bottom:10px;cursor:pointer;line-height:1.4;}
+.timer{font-size:16px;color:#666;}
+.timer-note{font-size:12px;color:#999;margin-top:6px;}
+.tags{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px;justify-content:center;}
+.tag{padding:8px 16px;background:#fff;border-radius:20px;cursor:pointer;transition:.3s;border:2px solid var(--theme-light);color:#666;font-size:14px;}
+.tag.active{background:var(--theme-primary);color:#fff;border-color:var(--theme-primary);}
+.card-container{display:grid;gap:15px;margin-bottom:16px;}
+.card{background:#fff;padding:18px;border-radius:15px;box-shadow:0 3px 10px rgba(0,0,0,.05);transition:.3s;border-left:4px solid var(--theme-primary);}
+.card:active{transform:scale(.98);}
+.card-text{font-size:16px;line-height:1.6;color:#333;margin-bottom:12px;word-break:break-word;}
+.card-actions{display:flex;gap:16px;align-items:center;}
+.check-btn{cursor:pointer;font-size:14px;color:#666;}
+.like-btn{cursor:pointer;transition:.3s;font-size:18px;}
+.like-btn.liked{transform:scale(1.2);}
+.copy-btn{cursor:pointer;font-size:12px;color:#999;margin-left:auto;}
+.progress{margin-bottom:24px;height:8px;background:var(--theme-light);border-radius:4px;overflow:hidden;}
+.progress-bar{height:100%;background:var(--theme-primary);width:0;transition:.5s;}
+.action-area{display:flex;flex-direction:column;gap:12px;align-items:center;margin-bottom:24px;}
+.btn{padding:12px 30px;border:none;border-radius:25px;font-size:16px;cursor:pointer;transition:.3s;box-shadow:0 3px 10px var(--theme-shadow);background:var(--theme-primary);color:#fff;touch-action:manipulation;min-width:200px;}
+.btn-secondary{background:#fff;color:var(--theme-primary);border:2px solid var(--theme-primary);}
+.btn:active{transform:scale(.95);}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);justify-content:center;align-items:center;z-index:100;padding:20px;}
+.modal-content{background:#fff;padding:26px 22px;border-radius:20px;text-align:center;width:100%;max-width:360px;max-height:80vh;max-height:80dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+.modal-text{font-size:17px;color:#333;margin-bottom:16px;line-height:1.6;}
+.close-btn{padding:8px 20px;background:var(--theme-primary);color:#fff;border:none;border-radius:15px;cursor:pointer;font-size:15px;margin-top:10px;}
+.password-modal{display:flex;flex-direction:column;gap:14px;}
+.password-input{padding:12px;border:2px solid var(--theme-light);border-radius:10px;font-size:16px;text-align:center;outline:none;width:100%;background:#fff;}
+.password-input:focus{border-color:var(--theme-primary);}
+.pwd-hint{font-size:13px;color:#999;margin-top:-6px;}
+.complaint-tags{display:flex;gap:10px;margin-bottom:14px;justify-content:center;}
+.complaint-tag{padding:6px 14px;background:var(--theme-light);border-radius:15px;cursor:pointer;font-size:14px;color:#666;}
+.complaint-tag.active{background:var(--theme-primary);color:#fff;}
+@keyframes floatHeart{0%{transform:translateY(0) scale(1);opacity:1;}100%{transform:translateY(-100px) scale(1.5);opacity:0;}}
+.heart{position:fixed;color:var(--theme-primary);font-size:20px;animation:floatHeart 1s ease-out forwards;pointer-events:none;z-index:150;}
+.tip{text-align:center;font-size:12px;color:#999;margin-top:16px;cursor:pointer;padding:10px;}
+.complaint-item{background:var(--theme-light);padding:14px;border-radius:10px;margin-bottom:10px;text-align:left;}
+.complaint-item.solved{opacity:.6;}
+.complaint-item .date{font-size:12px;color:#999;margin-bottom:5px;}
+.complaint-item .content{font-size:15px;margin-bottom:10px;word-break:break-word;}
+.complaint-item .actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;}
+.complaint-item button{padding:4px 10px;border:none;border-radius:10px;font-size:12px;cursor:pointer;}
+.solve-btn{background:#1dd1a1;color:#fff;}
+.delete-btn{background:#ff6b81;color:#fff;}
+.toast{position:fixed;left:50%;bottom:15%;transform:translate(-50%,10px);background:rgba(0,0,0,.8);color:#fff;padding:10px 20px;border-radius:20px;font-size:14px;opacity:0;pointer-events:none;transition:.3s;z-index:300;max-width:80%;text-align:center;}
+.toast.show{opacity:1;transform:translate(-50%,0);}
+</style>
+</head>
+<body>
+
+<!-- Password modal -->
+<div class="modal" id="passwordModal" style="display:flex;">
+  <div class="modal-content password-modal">
+    <div class="modal-text">🔒 Only my little puppy Kate can see this<br>Please enter the password:</div>
+    <input type="password" class="password-input" id="passwordInput" placeholder="Enter password" inputmode="numeric">
+    <div class="pwd-hint">Password hint: the password is the master's birthday.</div>
+    <button class="btn" onclick="checkPassword()">Confirm</button>
+  </div>
+</div>
+
+<!-- Main content -->
+<div class="header" id="mainContent" style="display:none;">
+  <div class="title" id="titleText">A Gift for My Little Puppy Kate 💕</div>
+  <div class="timer" id="loveTimer">We've been together 0 days 0 hours 0 minutes</div>
+  <div class="timer-note">Note: Time starts from when you agreed to be my girlfriend.</div>
+</div>
+
+<!-- Category tags -->
+<div class="tags" id="tagContainer" style="display:none;">
+  <div class="tag active" onclick="switchTag('warm', this)">Gentle & Homey</div>
+  <div class="tag" onclick="switchTag('sports', this)">Sporty & Sunny</div>
+  <div class="tag" onclick="switchTag('clingy', this)">Clingy & Cuddly</div>
+  <div class="tag" onclick="switchTag('jealous', this)">Yandere Type</div>
+  <div class="tag" onclick="switchTag('literary', this)">Romantic & Literary</div>
+  <div class="tag" onclick="switchTag('practical', this)">Practical & Straightforward</div>
+</div>
+
+<!-- Cards -->
+<div class="card-container" id="cardContainer" style="display:none;"></div>
+
+<!-- Progress -->
+<div class="progress" id="categoryProgress" style="display:none;">
+  <div class="progress-bar" id="progressBar"></div>
+</div>
+
+<!-- Actions -->
+<div class="action-area" id="actionArea" style="display:none;">
+  <button class="btn" onclick="drawRandomCard()">🎲 Draw a Surprise Box</button>
+  <button class="btn btn-secondary" onclick="showJealous()">😤 He's Jealous</button>
+  <button class="btn btn-secondary" onclick="showWishModal()">📝 What do you want to ask your Master for?</button>
+  <button class="btn btn-secondary" onclick="showComplaintModal()">📢 Any advice or complaints for Master?</button>
+</div>
+
+<!-- Jealous modal -->
+<div class="modal" id="jealousModal">
+  <div class="modal-content">
+    <div class="modal-text" id="jealousText"></div>
+    <button class="close-btn" onclick="closeModal('jealousModal')">Okay 🥺</button>
+  </div>
+</div>
+
+<!-- Wish / Complaint modal -->
+<div class="modal" id="wishModal">
+  <div class="modal-content">
+    <div class="complaint-tags">
+      <div class="complaint-tag active" onclick="switchComplaintType('wish', this)">✨ Wish</div>
+      <div class="complaint-tag" onclick="switchComplaintType('complaint', this)">📢 Complaint</div>
+    </div>
+    <div class="modal-text" id="complaintTitle">What do you want to beg your Master for?</div>
+    <input type="text" class="password-input" id="complaintInput" placeholder="e.g. Being spanked by my owner">
+    <button class="btn" onclick="submitComplaint()" style="margin-top:15px;">Submit</button>
+    <button class="close-btn" onclick="closeModal('wishModal')">Cancel</button>
+  </div>
+</div>
+
+<!-- Draw modal -->
+<div class="modal" id="drawModal">
+  <div class="modal-content">
+    <div class="modal-text" id="drawText"></div>
+    <button class="close-btn" onclick="closeModal('drawModal')">Got it 💕</button>
+  </div>
+</div>
+
+<!-- Manage modal -->
+<div class="modal" id="manageModal">
+  <div class="modal-content" style="max-width:90%;max-width:400px;">
+    <div class="modal-text">📢 Wishes / Complaints received</div>
+    <div id="complaintList" style="max-height:50vh;overflow-y:auto;margin-bottom:16px;-webkit-overflow-scrolling:touch;"></div>
+    <button class="close-btn" onclick="closeModal('manageModal')">Close</button>
+  </div>
+</div>
+
+<!-- Manage password modal -->
+<div class="modal" id="managePasswordModal">
+  <div class="modal-content password-modal">
+    <div class="modal-text">Enter the admin password to view wishes/complaints:</div>
+    <input type="password" class="password-input" id="managePasswordInput" placeholder="Enter password" inputmode="numeric">
+    <button class="btn" onclick="checkManagePassword()">Confirm</button>
+    <button class="close-btn" onclick="closeModal('managePasswordModal')">Cancel</button>
+  </div>
+</div>
+
+<div class="tip" id="manageTip">Tap me 5 times to open the complaint manager～</div>
+
+<script>
+/* ==========================================================
+   CONFIG
+   ========================================================== */
+
+const GIRL_PASSWORD = "20070322";
+const BOY_PASSWORD = "070322";
+
+// 认识时间：2026年5月10日 21:00（月份 0-based，5月 = 4）
+const LOVE_START_DATE = new Date(2026, 4, 10, 21, 0, 0);
+
+const PAGE_TITLE = "The Master's Letter — From Afar";
+
+const SECRET_TEXT = "After I fell in love with you, every day I want to hold you tight and never let go.";
+
+const JEALOUS_TEXTS = [
+  "Today I saw a female classmate sitting in her boyfriend's arms, all lovey-dovey. I got upset and wanted to spank your butt.",
+  "Just now I saw you hanging out with a couple friend and bringing him along—especially letting you look at her boyfriend's chest. I got upset and I absolutely have to grab your chest hard.",
+  "Whenever I want to find you at night and you're already asleep, my whole body feels hot and restless and I can't sleep—I always wish you could be right in front of me.",
+  "Every time I see you out late at night and not coming home, I always worry about your safety. At the same time, seeing other people playing at home with their girlfriends at this hour makes me want to do the things we like doing with you too.",
+  "Ever since I fell in love with you, I've wanted to hold you tight, ravage you, and play with you."
+];
+
+const CARDS = {
+  warm: [
+    "When you're still sleeping in and haven't gotten up yet in the morning, I'll prepare your favorite shaomai and place them on the table, get your favorite porridge ready, then go over, bite your lip, and call you to wake up..",
+    "When the seasons change, I'll quietly air out your thick clothes and put them away in the closet, sorted by the colors and thickness you like.",
+    "When you feel tired at home, I will have you sit or lie down, give you a massage, remind you to drink water, and ensure you get enough rest.",
+    "When it's time for bed, I'll remind you to wash up and put your phone away. If it is found that you are unable to sleep, I will arrange relaxation methods for you: cover you with a blanket, adjust the lighting, leave a night light on, and check that the windows are secure.",
+    "When I notice you're in a bad mood, I hug you and chat with you, make sure I understand how you really feel, and comfort you."
+  ],
+  sports: [
+    "After playing table tennis, I'll be all sweaty and come over for a hug. Even if you push me away, I'll just grin and go take a shower.",
+    "I’ll set up your plan for the day: Aerobic or anaerobic? High carb or low carb?",
+    "Keep an eye on your body in time, like how's your breathing? Are your knees okay?.",
+    "If you say walking is too tiring, I'll carry you home and give you a full relaxation routine from head to toe, inside and out.",
+    "If you say you want to go for a walk, I will look up relevant information in advance and find a place with good scenery. It would be best if we could have sex outdoors."
+  ],
+  clingy: [
+    "If you miss me while I'm playing games, I'll call you. And if I get beaten, I'll bury my head in your chest, act cute and spoiled until you comfort me.",
+    "Even if you're just going out to buy groceries, I’ll still message you to ask when you’ll be back and get things ready for you.",
+    "When watching movies, I would always snuggle up in your arms—sometimes I wanted a sip of your milk tea, sometimes I wanted to sip your nipples.",
+    "I would even go with you to the bathroom, standing outside the door calling your name because I'm afraid you might fall in. If you forget to bring paper, I'll make sure to give it to you in time.",
+    "When you're at work, I'll message you whenever I have time. If you don't reply, I start overthinking, wondering: what's going on with you? 🥺"
+  ],
+  jealous: [
+    "Starting today, I'll delete the people in your contacts one by one. By the time you realize it, the only number that still works will be mine.",
+    "I’ll check every outfit you wear before you go out. Don’t look too pretty—because I don’t want others to see something that belongs only to me. I’ll also try to mark you up so everyone knows you’re my little dog and can’t just be taken home.",
+    "After you fall asleep, I’ll unlock your phone and go through every message. Every lie you’ve ever told, I’ll remember, and I’ll slowly punish you when you wake up.",
+    "If you dare ignore my messages, I'll keep calling until you pick up. If you don't pick up, after missing a few calls, then I'll spank your butt a few times.",
+    "If you don't listen at all, I'll put a collar on you, lock you in a big iron cage, and then lock the big iron cage inside the house. I'll train you every day until you genuinely..."
+  ],
+  literary: [
+    "When we travel, I’ll take 100 different kinds of photos of you (including some risqué ones), spend a long time editing them, and then carefully make a photo album to give to you.",
+    "If you ask me, 'Can I sit here?' I’ll nod, pat your little butt, and pour you the first glass of water or serve the first bite.",
+    "Every date, I'll bring a small wildflower—sometimes a dandelion, sometimes a piece of foxtail grass.",
+    "If you say you want to see snow, I'll book flights to the north, wake you up in the middle of the night to watch the snow, and say, \"Look, I picked the snow for you.\"",
+    "I’ll note down all our little joys and little secrets and make a scrapbook, so when we’re old, I can show it to you."
+  ],
+  practical: [
+    "When your period hurts and you're crying, I won't be good with sweet words. I'll just hand you a hot water bottle and ibuprofen, and cook the porridge you like.",
+    "If you say you want a certain piece of furniture at home, and it’s not sold online or it's really expensive, then I’ll make a functional little piece of furniture with you.",
+    "On Valentine's Day, I won't just buy flowers. I'll get home early, cook a delicious meal that we both like, pick a good movie, and even get the hot water ready in advance.",
+    "I’ll put trackers on your phone, your computer, and even your body, so I’ll know everywhere you go.",
+    "If after coming to China you gain weight, and you say you want to lose it, I’ll buy you a yoga mat, eat low-fat meals with you every day, go for walks downstairs, and give you massages."
+  ]
+};
+
+const THEME_COLORS = {
+  warm:     { primary:'#ff6b81', bg:'#fff0f5', light:'#ffe0e6', shadow:'rgba(255,105,180,.2)' },
+  sports:   { primary:'#ff9f43', bg:'#fff5eb', light:'#ffe8cc', shadow:'rgba(255,159,67,.2)' },
+  clingy:   { primary:'#a55eea', bg:'#f5f0ff', light:'#e8dbff', shadow:'rgba(165,94,234,.2)' },
+  jealous:  { primary:'#ee5253', bg:'#fff0f0', light:'#ffdada', shadow:'rgba(238,82,83,.2)' },
+  literary: { primary:'#54a0ff', bg:'#f0f7ff', light:'#d4e6ff', shadow:'rgba(84,160,255,.2)' },
+  practical:{ primary:'#1dd1a1', bg:'#f0fff9', light:'#d4fff0', shadow:'rgba(29,209,161,.2)' }
+};
+
+const PLACEHOLDERS = {
+  wish: 'e.g. Being spanked by my owner',
+  complaint: 'e.g. Want to pin you down and tease you'
+};
+
+/* ==========================================================
+   LOGIC
+   ========================================================== */
+
+document.title = PAGE_TITLE;
+
+const store = {
+  get(k, def){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; }catch(e){ return def; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+
+let currentTag = 'warm';
+let currentComplaintType = 'wish';
+const likedCards = store.get('likedCards', []);
+const finishedCards = store.get('finishedCards', []);
+const complaints = store.get('girlfriend_complaints', []);
+let secretClickCount = 0;
+let manageClickCount = 0;
+
+function toast(msg){
+  let t = document.getElementById('appToast');
+  if(!t){
+    t = document.createElement('div');
+    t.id = 'appToast';
+    t.className = 'toast';
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+function initTheme(){
+  const theme = THEME_COLORS[currentTag] || THEME_COLORS.warm;
+  const root = document.documentElement.style;
+  root.setProperty('--theme-primary', theme.primary);
+  root.setProperty('--theme-bg', theme.bg);
+  root.setProperty('--theme-light', theme.light);
+  root.setProperty('--theme-shadow', theme.shadow);
+  document.body.style.background = theme.bg;
+}
+
+function checkPassword(){
+  const input = document.getElementById('passwordInput').value.trim();
+  if(input === GIRL_PASSWORD){
+    document.getElementById('passwordModal').style.display = 'none';
+    document.getElementById('mainContent').style.display = 'block';
+    document.getElementById('tagContainer').style.display = 'flex';
+    document.getElementById('cardContainer').style.display = 'grid';
+    document.getElementById('categoryProgress').style.display = 'block';
+    document.getElementById('actionArea').style.display = 'flex';
+    initTheme();
+    initTimer();
+    renderCards();
+  }else{
+    toast('Wrong password. Try again～');
+  }
+}
+
+function checkManagePassword(){
+  const input = document.getElementById('managePasswordInput').value.trim();
+  if(input === BOY_PASSWORD){
+    document.getElementById('managePasswordModal').style.display = 'none';
+    document.getElementById('managePasswordInput').value = '';
+    renderComplaints();
+    document.getElementById('manageModal').style.display = 'flex';
+  }else{
+    toast('Wrong password. Try again～');
+  }
+}
+
+function initTimer(){
+  function updateTimer(){
+    const now = new Date();
+    let diff = now - LOVE_START_DATE;
+    let prefix = "We've been together";
+    if(diff < 0){ diff = -diff; prefix = "Until we're together"; }
+    const days = Math.floor(diff / 86400000);
+    const hours = Math.floor((diff % 86400000) / 3600000);
+    const minutes = Math.floor((diff % 3600000) / 60000);
+    document.getElementById('loveTimer').textContent = `${prefix} ${days} days ${hours} hours ${minutes} minutes`;
+  }
+  updateTimer();
+  setInterval(updateTimer, 60000);
+}
+
+function switchTag(tag, el){
+  currentTag = tag;
+  document.querySelectorAll('.tag').forEach(t => t.classList.remove('active'));
+  if(el) el.classList.add('active');
+  initTheme();
+  renderCards();
+}
+
+function renderCards(){
+  const container = document.getElementById('cardContainer');
+  container.innerHTML = '';
+  const list = CARDS[currentTag] || [];
+  list.forEach((text, index) => {
+    const id = `${currentTag}-${index}`;
+    const isLiked = likedCards.includes(id);
+    const isFinished = finishedCards.includes(id);
+
+    const card = document.createElement('div');
+    card.className = 'card';
+
+    const textEl = document.createElement('div');
+    textEl.className = 'card-text';
+    textEl.textContent = text;
+
+    const actions = document.createElement('div');
+    actions.className = 'card-actions';
+
+    const checkBtn = document.createElement('span');
+    checkBtn.className = 'check-btn';
+    checkBtn.textContent = isFinished ? '✅ Done' : '⬜ Not yet';
+    checkBtn.addEventListener('click', e => { e.stopPropagation(); toggleFinish(id); });
+
+    const likeBtn = document.createElement('span');
+    likeBtn.className = 'like-btn' + (isLiked ? ' liked' : '');
+    likeBtn.textContent = isLiked ? '❤️' : '🤍';
+    likeBtn.addEventListener('click', e => { e.stopPropagation(); toggleLike(id, likeBtn); });
+
+    const copyBtn = document.createElement('span');
+    copyBtn.className = 'copy-btn';
+    copyBtn.textContent = '📋 Copy';
+    copyBtn.addEventListener('click', e => { e.stopPropagation(); copyText(text); });
+
+    actions.append(checkBtn, likeBtn, copyBtn);
+    card.append(textEl, actions);
+    card.addEventListener('click', e => createHeart(e.clientX, e.clientY));
+    container.appendChild(card);
+  });
+  updateProgress();
+}
+
+function updateProgress(){
+  const total = (CARDS[currentTag] || []).length;
+  const finished = finishedCards.filter(id => id.startsWith(currentTag + '-')).length;
+  const bar = document.getElementById('progressBar');
+  if(bar) bar.style.width = total ? `${(finished / total) * 100}%` : '0%';
+}
+
+function toggleFinish(id){
+  const i = finishedCards.indexOf(id);
+  if(i > -1) finishedCards.splice(i, 1); else finishedCards.push(id);
+  store.set('finishedCards', finishedCards);
+  renderCards();
+}
+
+function toggleLike(id, btn){
+  const i = likedCards.indexOf(id);
+  if(i > -1){
+    likedCards.splice(i, 1);
+    btn.textContent = '🤍';
+    btn.classList.remove('liked');
+  }else{
+    likedCards.push(id);
+    btn.textContent = '❤️';
+    btn.classList.add('liked');
+    const r = btn.getBoundingClientRect();
+    createHeart(r.left + r.width / 2, r.top);
+  }
+  store.set('likedCards', likedCards);
+}
+
+function copyText(text){
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(text)
+      .then(() => toast('Copied! You can post it now～'))
+      .catch(() => fallbackCopy(text));
+  }else{
+    fallbackCopy(text);
+  }
+}
+
+function fallbackCopy(text){
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.top = '0';
+  ta.style.left = '0';
+  ta.style.opacity = '0';
+  ta.setAttribute('readonly', '');
+  document.body.appendChild(ta);
+  ta.select();
+  ta.setSelectionRange(0, text.length);
+  let ok = false;
+  try{ ok = document.execCommand('copy'); }catch(e){ ok = false; }
+  ta.remove();
+  toast(ok ? 'Copied～' : 'Copy failed. Long-press the text to copy～');
+}
+
+function createHeart(x, y){
+  const heart = document.createElement('div');
+  heart.className = 'heart';
+  heart.textContent = '❤️';
+  heart.style.left = x + 'px';
+  heart.style.top = y + 'px';
+  document.body.appendChild(heart);
+  setTimeout(() => heart.remove(), 1000);
+}
+
+function drawRandomCard(){
+  const all = Object.values(CARDS).flat();
+  const text = all[Math.floor(Math.random() * all.length)];
+  document.getElementById('drawText').innerHTML = '';
+  const p1 = document.createElement('div');
+  p1.textContent = "🎉 Opening a Surprise Box:";
+  const p2 = document.createElement('div');
+  p2.style.marginTop = '12px';
+  p2.textContent = text;
+  document.getElementById('drawText').append(p1, p2);
+  document.getElementById('drawModal').style.display = 'flex';
+  for(let i = 0; i < 10; i++){
+    setTimeout(() => {
+      createHeart(Math.random() * window.innerWidth, Math.random() * window.innerHeight / 2 + 60);
+    }, i * 100);
+  }
+}
+
+function showJealous(){
+  const text = JEALOUS_TEXTS[Math.floor(Math.random() * JEALOUS_TEXTS.length)];
+  const box = document.getElementById('jealousText');
+  box.innerHTML = '';
+  const p1 = document.createElement('div');
+  p1.textContent = "😣 His heart feels sour:";
+  const p2 = document.createElement('div');
+  p2.style.marginTop = '12px';
+  p2.textContent = text;
+  box.append(p1, p2);
+  document.getElementById('jealousModal').style.display = 'flex';
+}
+
+function showWishModal(){
+  currentComplaintType = 'wish';
+  document.querySelectorAll('#wishModal .complaint-tag').forEach(t => t.classList.remove('active'));
+  document.querySelector('#wishModal .complaint-tag:first-child').classList.add('active');
+  document.getElementById('complaintTitle').textContent = 'What do you want to beg your Master for?';
+  const inp = document.getElementById('complaintInput');
+  inp.value = '';
+  inp.placeholder = PLACEHOLDERS.wish;
+  document.getElementById('wishModal').style.display = 'flex';
+}
+
+function showComplaintModal(){
+  currentComplaintType = 'complaint';
+  document.querySelectorAll('#wishModal .complaint-tag').forEach(t => t.classList.remove('active'));
+  document.querySelector('#wishModal .complaint-tag:last-child').classList.add('active');
+  document.getElementById('complaintTitle').textContent = "Let your Master see what you're unhappy about.";
+  const inp = document.getElementById('complaintInput');
+  inp.value = '';
+  inp.placeholder = PLACEHOLDERS.complaint;
+  document.getElementById('wishModal').style.display = 'flex';
+}
+
+function switchComplaintType(type, btn){
+  currentComplaintType = type;
+  document.querySelectorAll('#wishModal .complaint-tag').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('complaintTitle').textContent =
+    type === 'wish' ? 'What do you want to beg your Master for?' : "Let your Master see what you're unhappy about.";
+  document.getElementById('complaintInput').placeholder = PLACEHOLDERS[type];
+}
+
+function submitComplaint(){
+  const input = document.getElementById('complaintInput');
+  const content = input.value.trim();
+  if(!content){ toast('Please write something～'); return; }
+  complaints.push({
+    type: currentComplaintType,
+    content: content,
+    date: new Date().toLocaleString('en-US', { hour12: false }),
+    solved: false
+  });
+  store.set('girlfriend_complaints', complaints);
+  toast(currentComplaintType === 'wish'
+    ? "I've received your request. I'll fulfill it depending on the situation."
+    : "So this is where you're unhappy with your Master. Alright, your Master has received it.");
+  input.value = '';
+  closeModal('wishModal');
+}
+
+function showManagePassword(){
+  manageClickCount++;
+  if(manageClickCount === 5){
+    manageClickCount = 0;
+    document.getElementById('managePasswordModal').style.display = 'flex';
+  }
+}
+
+function renderComplaints(){
+  const list = document.getElementById('complaintList');
+  list.innerHTML = '';
+  if(complaints.length === 0){
+    const d = document.createElement('div');
+    d.className = 'modal-text';
+    d.textContent = 'No wishes/complaints yet～';
+    list.appendChild(d);
+    return;
+  }
+  complaints.forEach((item, index) => {
+    const div = document.createElement('div');
+    div.className = 'complaint-item' + (item.solved ? ' solved' : '');
+
+    const date = document.createElement('div');
+    date.className = 'date';
+    date.textContent = `${item.date} ${item.type === 'wish' ? '✨ Wish' : '📢 Complaint'}`;
+
+    const content = document.createElement('div');
+    content.className = 'content';
+    content.textContent = item.content;
+
+    const actions = document.createElement('div');
+    actions.className = 'actions';
+
+    if(!item.solved){
+      const solveBtn = document.createElement('button');
+      solveBtn.className = 'solve-btn';
+      solveBtn.textContent = 'Mark as solved';
+      solveBtn.addEventListener('click', () => solveComplaint(index));
+      actions.appendChild(solveBtn);
+    }
+
+    const delBtn = document.createElement('button');
+    delBtn.className = 'delete-btn';
+    delBtn.textContent = 'Delete';
+    let armed = false;
+    delBtn.addEventListener('click', () => {
+      if(!armed){
+        armed = true;
+        delBtn.textContent = 'Tap again to confirm';
+        setTimeout(() => { armed = false; delBtn.textContent = 'Delete'; }, 3000);
+      }else{
+        deleteComplaint(index);
+      }
+    });
+    actions.appendChild(delBtn);
+
+    div.append(date, content, actions);
+    list.appendChild(div);
+  });
+}
+
+function solveComplaint(index){
+  complaints[index].solved = true;
+  store.set('girlfriend_complaints', complaints);
+  renderComplaints();
+  toast('Marked as solved～');
+}
+
+function deleteComplaint(index){
+  complaints.splice(index, 1);
+  store.set('girlfriend_complaints', complaints);
+  renderComplaints();
+  toast('Deleted');
+}
+
+function closeModal(id){
+  document.getElementById(id).style.display = 'none';
+}
+
+document.getElementById('manageTip').addEventListener('click', showManagePassword);
+
+document.getElementById('titleText').addEventListener('click', () => {
+  secretClickCount++;
+  if(secretClickCount === 5){
+    secretClickCount = 0;
+    toast(`🎁 Secret: ${SECRET_TEXT}`);
+  }
+});
+
+document.getElementById('passwordInput').addEventListener('keypress', e => {
+  if(e.key === 'Enter') checkPassword();
+});
+document.getElementById('managePasswordInput').addEventListener('keypress', e => {
+  if(e.key === 'Enter') checkManagePassword();
+});
+document.getElementById('complaintInput').addEventListener('keypress', e => {
+  if(e.key === 'Enter') submitComplaint();
+});
+</script>
+</body>
+</html>
